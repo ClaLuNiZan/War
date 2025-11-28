@@ -1,0 +1,342 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+// --- Constantes ---
+#define MAX_MISSOES 5 // Número total de missões disponíveis
+#define MAX_NOME 30
+#define MAX_COR 10
+#define TAM_MISSAO 100 // Tamanho máximo da string de missão
+
+// --- Definição da Struct ---
+typedef struct {
+    char nome[MAX_NOME];
+    char cor[MAX_COR];
+    int tropas;
+} Territorio;
+
+// --- Protótipos das Funções ---
+// Gerenciamento de Memória
+Territorio* alocarTerritorios(int num_territorios);
+char* alocarMissao();
+void liberarMemoria(Territorio* mapa, char* missao);
+
+// Setup e Exibição
+void cadastrarTerritorios(Territorio* mapa, int num_territorios);
+void exibirTerritorio(Territorio* t, int indice);
+void exibirTodos(Territorio* mapa, int num_territorios);
+void exibirMissao(char* missao); // Passagem da missão por valor (endereço) para leitura
+
+// Missões
+void atribuirMissao(char* destino, char* missoes[], int totalMissoes);
+int verificarMissao(char* missao, Territorio* mapa, int tamanho, const char* cor_jogador);
+
+// Batalha
+int rolarDado();
+void atacar(Territorio* atacante, Territorio* defensor);
+
+// --- Função de Rolagem de Dado (1 a 6) ---
+int rolarDado() {
+    return (rand() % 6) + 1;
+}
+
+// --- Gerenciamento de Memória ---
+
+// Aloca memória dinâmica para o vetor de Territórios
+Territorio* alocarTerritorios(int num_territorios) {
+    Territorio* mapa = (Territorio*)calloc(num_territorios, sizeof(Territorio)); 
+    if (mapa == NULL) {
+        printf(" ERRO: Falha na alocação de memória para o mapa!\n");
+        exit(1); 
+    }
+    return mapa;
+}
+
+// Aloca memória dinâmica para a string de Missão do Jogador
+// Requisito: A missão deve ser armazenada dinamicamente usando malloc.
+char* alocarMissao() {
+    char* missao = (char*)malloc(TAM_MISSAO * sizeof(char));
+    if (missao == NULL) {
+        printf(" ERRO: Falha na alocação de memória para a missão!\n");
+        exit(1);
+    }
+    return missao;
+}
+
+// Libera toda a memória alocada dinamicamente
+void liberarMemoria(Territorio* mapa, char* missao) {
+    if (mapa != NULL) {
+        free(mapa);
+    }
+    if (missao != NULL) {
+        free(missao);
+    }
+    printf("\n---  Memória Dinâmica (Territórios e Missão) Liberada! ---\n");
+}
+
+// ---  Funções de Missão ---
+
+// Atribui uma missão sorteada ao jogador
+// Requisito: Passagem por referência (char* destino) para atribuição.
+void atribuirMissao(char* destino, char* missoes[], int totalMissoes) {
+    int indice_sorteado = rand() % totalMissoes;
+    
+    // Requisito: Copia a missão sorteada para a variável de missão do jogador usando strcpy
+    // O ponteiro 'destino' aponta para o bloco de memória alocado dinamicamente (malloc)
+    strcpy(destino, missoes[indice_sorteado]);
+}
+
+// Exibe a missão do jogador
+// Requisito: Passagem por valor (char* missao) para leitura (exibição).
+void exibirMissao(char* missao) {
+    printf("\n---  Sua Missão Secreta ---\n");
+    printf("OBJETIVO: %s\n", missao);
+    printf("-------------------------------\n");
+}
+
+// Verifica se a missão do jogador foi cumprida
+// Lógica simples inicial: A missão é cumprida se o jogador tiver 3 territórios ou mais.
+// Requisito: Passagem por referência (char* missao, Territorio* mapa) para verificação.
+int verificarMissao(char* missao, Territorio* mapa, int tamanho, const char* cor_jogador) {
+    // Nesta implementação simplificada, a missão é: "Dominar 3 ou mais Territórios".
+    // A lógica de verificação deve ser adaptada para cada tipo de missão real.
+    
+    int territorios_do_jogador = 0;
+    int i;
+
+    // Contar quantos territórios pertencem à cor do jogador
+    for (i = 0; i < tamanho; i++) {
+        // Uso de ponteiro para acessar o elemento (mapa + i)
+        if (strcmp((mapa + i)->cor, cor_jogador) == 0) {
+            territorios_do_jogador++;
+        }
+    }
+    
+    // Lógica simples de vitória
+    if (territorios_do_jogador >= 3) {
+        printf("\n CONDIÇÃO DE VITÓRIA ATINGIDA! (%d territórios dominados)\n", territorios_do_jogador);
+        return 1; // Missão cumprida
+    }
+    
+    return 0; // Missão não cumprida
+}
+
+// ---  Funções de Setup e Exibição (Reutilizadas/Adaptadas) ---
+
+void cadastrarTerritorios(Territorio* mapa, int num_territorios) {
+    int i;
+    printf("\n---  Início do Cadastro de %d Territórios ---\n", num_territorios);
+    
+    for (i = 0; i < num_territorios; i++) {
+        Territorio* t = (mapa + i); 
+        
+        printf("\nTerritório %d:\n", i + 1);
+        printf("  Nome: ");
+        scanf("%29s", t->nome);
+
+        printf("  Cor do Exército (ex: Vermelho, Azul): ");
+        scanf("%9s", t->cor);
+
+        printf("  Tropas Iniciais: ");
+        do {
+            scanf("%d", &t->tropas);
+            if (t->tropas < 1) {
+                printf("   Mínimo de 1 tropa é obrigatório. Digite novamente: ");
+            }
+        } while (t->tropas < 1);
+    }
+    printf("\n--- Cadastro Concluído! ---\n");
+}
+
+void exibirTerritorio(Territorio* t, int indice) {
+    printf("  [%d] %s\n", indice, t->nome);
+    printf("    Cor: %s\n", t->cor);
+    printf("    Tropas: %d\n", t->tropas);
+}
+
+void exibirTodos(Territorio* mapa, int num_territorios) {
+    int i;
+    printf("\n---  Mapa Atual (%d Territórios) ---\n", num_territorios);
+    for (i = 0; i < num_territorios; i++) {
+        exibirTerritorio((mapa + i), i + 1);
+    }
+    printf("--------------------------------------\n");
+}
+
+// ---  Função de Ataque (Reutilizada) ---
+void atacar(Territorio* atacante, Territorio* defensor) {
+    if (atacante->tropas <= 1) {
+        printf(" %s não tem tropas suficientes para atacar (mínimo 2).\n", atacante->nome);
+        return;
+    }
+    
+    int dado_atacante = rolarDado();
+    int dado_defensor = rolarDado();
+
+    printf("\n\n---  Simulação de Ataque ---\n");
+    printf("  %s (%s) vs %s (%s)\n", 
+           atacante->nome, atacante->cor, defensor->nome, defensor->cor);
+    printf("    Atacante: %d | Defensor: %d\n", dado_atacante, dado_defensor);
+
+    if (dado_atacante > dado_defensor) {
+        // Atacante Vence!
+        printf("\n VITÓRIA do Atacante! Conquistou %s.\n", defensor->nome);
+
+        // Atualização de Dados (Cor e Tropas)
+        strcpy(defensor->cor, atacante->cor); 
+        
+        int tropas_transferidas = atacante->tropas / 2;
+        defensor->tropas = tropas_transferidas;
+        atacante->tropas -= tropas_transferidas;
+
+        printf("   -> %s agora é %s. Tropas transferidas: %d\n", defensor->nome, defensor->cor, tropas_transferidas);
+        
+    } else {
+        // Defensor Vence
+        printf("\n DEFESA BEM SUCEDIDA! %s perdeu uma tropa.\n", atacante->nome);
+
+        if (atacante->tropas > 1) {
+            atacante->tropas--;
+        } else {
+            // Garante que o atacante tem no mínimo 1 tropa se perder
+            atacante->tropas = 1; 
+        }
+    }
+    printf("----------------------------------------\n");
+}
+
+// --- Função Principal (Main) ---
+int main() {
+    srand(time(NULL)); 
+    
+    // Vetor de Strings para Missões (Requisito: Pelo menos 5 missões)
+    char* missoes[MAX_MISSOES] = {
+        "Dominar 3 ou mais Territórios (Vitória Simples)",
+        "Eliminar todas as tropas da Cor Vermelha",
+        "Controlar todos os Territórios de um único Continente (Ignorado aqui)",
+        "Ter um Exército com mais de 10 Tropas no total",
+        "Conquistar 2 Territórios consecutivos"
+    };
+
+    Territorio* mapa = NULL;
+    char* missao_jogador = NULL; // Ponteiro para a missão alocada dinamicamente
+    int num_territorios;
+    int indice_atacante, indice_defensor;
+    char cor_jogador[MAX_COR]; // A cor do "jogador" que estamos simulando
+    
+    printf("###  Simulador de Batalha e Missões Estratégicas ###\n");
+    
+    // --- SETUP INICIAL ---
+    printf("\nQuantos territórios no mapa? (mínimo 3): ");
+    scanf("%d", &num_territorios);
+
+    if (num_territorios < 3) {
+        printf(" Mínimo de 3 territórios é necessário.\n");
+        return 0;
+    }
+    
+    printf("Qual a cor do exército que você está controlando (ex: Azul)? ");
+    scanf("%9s", cor_jogador);
+
+    // Alocação de Memória
+    mapa = alocarTerritorios(num_territorios);
+    missao_jogador = alocarMissao(); // Aloca memória para a string de missão
+    
+    cadastrarTerritorios(mapa, num_territorios);
+
+    // Atribuição e Exibição da Missão
+    atribuirMissao(missao_jogador, missoes, MAX_MISSOES);
+    exibirMissao(missao_jogador); // Requisito: Exibir a missão apenas uma vez no início
+
+    // --- LOOP DE JOGO E BATALHAS ---
+    printf("\n---  Início das Batalhas! ---\n");
+    
+    while (1) {
+        exibirTodos(mapa, num_territorios); // Exibe o mapa atual
+        
+        // Requisito: Verificação da Missão (Silenciosa)
+        if (verificarMissao(missao_jogador, mapa, num_territorios, cor_jogador)) {
+            // Se a missão for cumprida, declara o vencedor e encerra o jogo.
+            printf("\n\n#################################################\n");
+            printf("##  VITÓRIA! O Exército %s cumpriu sua Missão! ##\n", cor_jogador);
+            printf("#################################################\n");
+            break; 
+        }
+
+        printf("\n----------------------------------------\n");
+        printf("Escolha o ataque (Digite 0 para Sair):\n");
+        
+        printf("  Território Atacante (Seu) [1 a %d]: ", num_territorios);
+        if (scanf("%d", &indice_atacante) != 1 || indice_atacante == 0) break; 
+        
+        printf("  Território Defensor (Inimigo) [1 a %d]: ", num_territorios);
+        if (scanf("%d", &indice_defensor) != 1 || indice_defensor == 0) break;
+        
+        // Validação básica de índices
+        if (indice_atacante < 1 || indice_atacante > num_territorios || 
+            indice_defensor < 1 || indice_defensor > num_territorios || 
+            indice_atacante == indice_defensor) {
+            printf(" Seleção inválida. Tente novamente.\n");
+            continue;
+        }
+        
+        // Ponteiros para os territórios selecionados
+        Territorio* atacante = mapa + (indice_atacante - 1);
+        Territorio* defensor = mapa + (indice_defensor - 1);
+
+        // Requisito: Validar para que o jogador só possa atacar inimigos
+        if (strcmp(atacante->cor, defensor->cor) == 0) {
+            printf(" ERRO: Não é possível atacar um território da mesma cor! Escolha um inimigo.\n");
+            continue;
+        }
+        
+        // Executa a simulação do ataque
+        atacar(atacante, defensor);
+    }
+    
+    // Liberação de Memória
+    liberarMemoria(mapa, missao_jogador); 
+
+    return 0;
+}
+        scanf("%d", &indice_atacante);
+
+        if (indice_atacante == 0) break; // Sai do loop
+
+        if (indice_atacante < 1 || indice_atacante > num_territorios) {
+            printf(" Índice de atacante inválido.\n");
+            continue;
+        }
+
+        printf("  Selecione o Território Defensor [Índice 1 a %d]: ", num_territorios);
+        scanf("%d", &indice_defensor);
+
+        if (indice_defensor < 1 || indice_defensor > num_territorios || indice_defensor == indice_atacante) {
+            printf(" Índice de defensor inválido ou igual ao atacante.\n");
+            continue;
+        }
+        
+        // Ponteiros para os territórios selecionados
+        Territorio* atacante = mapa + (indice_atacante - 1);
+        Territorio* defensor = mapa + (indice_defensor - 1);
+
+        // Requisito: Validar para que o jogador não ataque a própria cor
+        if (strcmp(atacante->cor, defensor->cor) == 0) {
+            printf(" ERRO: O território %s (%s) já pertence ao mesmo exército do atacante! Escolha um inimigo.\n", 
+                   defensor->nome, defensor->cor);
+            continue;
+        }
+        
+        // Executa a simulação do ataque
+        atacar(atacante, defensor);
+
+        // Requisito: Exibição Pós-Ataque
+        exibirTodos(mapa, num_territorios);
+    }
+    
+    // Liberação de Memória (Gerenciamento de Memória)
+    liberarMemoria(mapa); 
+
+    return 0;
+}
